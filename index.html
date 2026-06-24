@@ -315,6 +315,7 @@ tbody td:first-child{color:var(--text);font-weight:500}
 <div class="sidebar-overlay" id="overlay" onclick="closeSidebar()"></div>
 
 <div class="app">
+  
   <!-- SIDEBAR -->
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo">
@@ -1005,11 +1006,40 @@ window.onload=function(){
   setInterval(simRealtime,8000);
   setInterval(setDate,60000);
 };
+  // Login function — apne existing login() function ko replace karo
+async function login() {
+  const email = document.getElementById('loginEmail').value;
+  const password = document.getElementById('loginPassword').value;
+  
+  const { data, error } = await db.auth.signInWithPassword({ email, password });
+  
+  if (error) {
+    alert('Wrong email or password!');
+    return;
+  }
+  
+  // Login successful
+  document.getElementById('loginModal').style.display = 'none';
+  console.log('Logged in as:', data.user.email);
+}
+
+// Logout
+async function logout() {
+  await db.auth.signOut();
+  location.reload();
+}
+
+// Check if already logged in
+db.auth.getSession().then(({ data: { session } }) => {
+  if (session) {
+    document.getElementById('loginModal').style.display = 'none';
+  }
+});
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   // Yahan apni keys daalo
-  const SUPABASE_URL = 'https://AAPKA_PROJECT_URL.supabase.co';
-  const SUPABASE_KEY = 'AAPKI_ANON_KEY_YAHAN';
+  const SUPABASE_URL = 'https://ymwvoujofmkejxwjplar.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inltd3ZvdWpvZm1rZWp4d2pwbGFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIzMTI1NjYsImV4cCI6MjA5Nzg4ODU2Nn0.k7tJBp5QbgI-fP4p5LjfpbqOKeaViuW1nFouCnNrwKw';
   
   const { createClient } = supabase;
   const db = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -1030,6 +1060,18 @@ window.onload=function(){
   }
 
   loadLeadsFromDB();
+  <!-- Email & Password fields -->
+<div style="margin-bottom:12px">
+  <input type="email" id="supaEmail"
+    placeholder="aapki email"
+    style="width:100%;padding:10px;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;margin-bottom:8px">
+  <input type="password" id="supaPass"
+    placeholder="password"
+    style="width:100%;padding:10px;border:1px solid #e2e8f0;border-radius:8px;font-size:13px">
+</div>
+
+<!-- Login button -- onclick change karo -->
+<button onclick="loginWithSupabase()">Login</button>
 </script>
 </body>
 </html>
