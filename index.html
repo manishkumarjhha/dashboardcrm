@@ -1005,6 +1005,31 @@ window.onload=function(){
   setInterval(simRealtime,8000);
   setInterval(setDate,60000);
 };
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // Yahan apni keys daalo
+  const SUPABASE_URL = 'https://AAPKA_PROJECT_URL.supabase.co';
+  const SUPABASE_KEY = 'AAPKI_ANON_KEY_YAHAN';
+  
+  const { createClient } = supabase;
+  const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // Leads load karo database se
+  async function loadLeadsFromDB() {
+    const { data, error } = await db.from('leads').select('*').order('created_at', { ascending: false });
+    if (error) { console.log('Error:', error); return; }
+    console.log('Leads loaded:', data.length);
+    // ab data use kar sakte ho
+  }
+
+  // Lead save karo database mein
+  async function saveLeadToDB(leadData) {
+    const { data, error } = await db.from('leads').insert([leadData]);
+    if (error) { alert('Error saving lead: ' + error.message); return; }
+    alert('Lead saved successfully!');
+  }
+
+  loadLeadsFromDB();
 </script>
 </body>
 </html>
