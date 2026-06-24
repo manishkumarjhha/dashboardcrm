@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChemCRM — Chemical Export & Trading CRM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f6fa;--surface:#ffffff;--surface2:#f0f2f8;--border:#e2e8f0;
+  --text:#1a202c;--text2:#4a5568;--text3:#718096;
+  --accent:#2563eb;--accent-light:#eff6ff;--accent-dark:#1d4ed8;
+  --green:#059669;--green-light:#ecfdf5;--red:#dc2626;--red-light:#fef2f2;
+  --amber:#d97706;--amber-light:#fffbeb;--purple:#7c3aed;--purple-light:#f5f3ff;
+  --sidebar-w:240px;--header-h:60px;
+  --glass:rgba(255,255,255,0.72);--glass-border:rgba(255,255,255,0.5);
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.05);
+  --shadow-md:0 4px 16px rgba(0,0,0,.10),0 1px 4px rgba(0,0,0,.06);
+  --radius:10px;--radius-lg:14px;
+}
+[data-theme="dark"]{
+  --bg:#0f1117;--surface:#1a1d2e;--surface2:#232637;--border:#2d3148;
+  --text:#e2e8f0;--text2:#a0aec0;--text3:#718096;
+  --accent:#3b82f6;--accent-light:#1e3a5f;--accent-dark:#60a5fa;
+  --green:#10b981;--green-light:#064e3b;--red:#f87171;--red-light:#450a0a;
+  --amber:#fbbf24;--amber-light:#451a03;--purple:#a78bfa;--purple-light:#2e1065;
+  --glass:rgba(26,29,46,0.80);--glass-border:rgba(255,255,255,0.08);
+  --shadow:0 1px 3px rgba(0,0,0,.3),0 4px 12px rgba(0,0,0,.25);
+  --shadow-md:0 4px 16px rgba(0,0,0,.35),0 1px 4px rgba(0,0,0,.2);
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;overflow-x:hidden;transition:background .3s,color .3s}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer;font-family:inherit;font-size:13px}
+
+/* LAYOUT */
+.app{display:flex;min-height:100vh}
+.sidebar{width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100;transition:transform .3s,background .3s}
+.main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;min-height:100vh;transition:margin .3s}
+.header{height:var(--header-h);background:var(--glass);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;position:sticky;top:0;z-index:50}
+.content{padding:24px;flex:1}
+
+/* SIDEBAR */
+.sidebar-logo{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.logo-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--accent),var(--purple));border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;flex-shrink:0}
+.logo-text{font-size:15px;font-weight:700;color:var(--text)}
+.logo-sub{font-size:10px;color:var(--text3);letter-spacing:.04em;text-transform:uppercase}
+.nav{padding:12px 0;flex:1;overflow-y:auto}
+.nav-section{padding:6px 16px 4px;font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.08em}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;margin:1px 8px;border-radius:8px;color:var(--text2);cursor:pointer;transition:all .15s;font-size:13px;font-weight:500;border:none;background:transparent;width:calc(100% - 16px)}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--accent-light);color:var(--accent);font-weight:600}
+.nav-item i{font-size:17px;flex-shrink:0}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:20px;min-width:18px;text-align:center}
+.sidebar-footer{padding:12px 16px;border-top:1px solid var(--border)}
+.user-card{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;background:var(--surface2)}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#667eea,#764ba2);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;flex-shrink:0}
+.user-info{flex:1;min-width:0}
+.user-name{font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-role{font-size:10px;color:var(--text3)}
+
+/* HEADER */
+.header-left{flex:1;display:flex;align-items:center;gap:12px}
+.menu-btn{display:none;background:none;border:none;color:var(--text2);font-size:20px;padding:4px}
+.page-title{font-size:16px;font-weight:700;color:var(--text)}
+.breadcrumb{font-size:12px;color:var(--text3)}
+.search-wrap{flex:1;max-width:340px;position:relative}
+.search-input{width:100%;padding:8px 12px 8px 36px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font-size:13px;outline:none;transition:border .2s}
+.search-input::placeholder{color:var(--text3)}
+.search-input:focus{border-color:var(--accent)}
+.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:15px;pointer-events:none}
+.header-actions{display:flex;align-items:center;gap:8px}
+.icon-btn{width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text2);display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;position:relative;transition:all .15s}
+.icon-btn:hover{background:var(--surface2);color:var(--text)}
+.notif-dot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red);border:2px solid var(--surface)}
+.header-avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#667eea,#764ba2);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;cursor:pointer;border:2px solid var(--border)}
+
+/* KPI CARDS */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin-bottom:22px}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s;cursor:default;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--radius-lg) var(--radius-lg) 0 0}
+.kpi-card.blue::before{background:linear-gradient(90deg,#2563eb,#7c3aed)}
+.kpi-card.green::before{background:linear-gradient(90deg,#059669,#0d9488)}
+.kpi-card.amber::before{background:linear-gradient(90deg,#d97706,#dc2626)}
+.kpi-card.red::before{background:linear-gradient(90deg,#dc2626,#9333ea)}
+.kpi-card.purple::before{background:linear-gradient(90deg,#7c3aed,#2563eb)}
+.kpi-card.teal::before{background:linear-gradient(90deg,#0d9488,#059669)}
+.kpi-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+.kpi-header{display:flex;align-items:center;justify-content:space-between}
+.kpi-label{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em}
+.kpi-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.kpi-icon.blue{background:var(--accent-light);color:var(--accent)}
+.kpi-icon.green{background:var(--green-light);color:var(--green)}
+.kpi-icon.amber{background:var(--amber-light);color:var(--amber)}
+.kpi-icon.red{background:var(--red-light);color:var(--red)}
+.kpi-icon.purple{background:var(--purple-light);color:var(--purple)}
+.kpi-value{font-size:26px;font-weight:700;color:var(--text)}
+.kpi-change{font-size:11px;display:flex;align-items:center;gap:4px}
+.kpi-change.up{color:var(--green)}
+.kpi-change.down{color:var(--red)}
+
+/* SECTION HEADERS */
+.section-title{font-size:15px;font-weight:700;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.section-title i{color:var(--accent);font-size:17px}
+
+/* CHARTS GRID */
+.charts-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:22px}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow)}
+.chart-card.full{grid-column:1/-1}
+.chart-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px}
+.chart-sub{font-size:11px;color:var(--text3);margin-bottom:14px}
+.chart-wrap{position:relative;width:100%;height:200px}
+.chart-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)}
+.legend-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+
+/* TABLES GRID */
+.tables-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:22px}
+.table-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow);overflow:hidden}
+.table-card.full{grid-column:1/-1}
+.table-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{padding:8px 10px;text-align:left;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--surface2)}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--surface2)}
+tbody td{padding:9px 10px;color:var(--text2);white-space:nowrap}
+tbody td:first-child{color:var(--text);font-weight:500}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:600;letter-spacing:.03em}
+.badge-new{background:#eff6ff;color:#1d4ed8}
+.badge-contacted{background:#f5f3ff;color:#6d28d9}
+.badge-quotation{background:#fffbeb;color:#92400e}
+.badge-followup{background:#fff7ed;color:#c2410c}
+.badge-negotiation{background:#fdf4ff;color:#86198f}
+.badge-won{background:#ecfdf5;color:#065f46}
+.badge-lost{background:#fef2f2;color:#991b1b}
+.badge-export{background:#eff6ff;color:#1d4ed8}
+.badge-domestic{background:#f0fdf4;color:#166534}
+.badge-whatsapp{background:#d1fae5;color:#065f46}
+.badge-email{background:#eff6ff;color:#1e40af}
+.badge-website{background:#faf5ff;color:#5b21b6}
+.badge-high{background:#fee2e2;color:#991b1b}
+.badge-medium{background:#fef3c7;color:#92400e}
+.badge-low{background:#dcfce7;color:#166534}
+[data-theme="dark"] .badge-new{background:#1e3a5f;color:#93c5fd}
+[data-theme="dark"] .badge-contacted{background:#2e1065;color:#c4b5fd}
+[data-theme="dark"] .badge-quotation{background:#451a03;color:#fcd34d}
+[data-theme="dark"] .badge-followup{background:#431407;color:#fdba74}
+[data-theme="dark"] .badge-negotiation{background:#2e1065;color:#e879f9}
+[data-theme="dark"] .badge-won{background:#064e3b;color:#6ee7b7}
+[data-theme="dark"] .badge-lost{background:#450a0a;color:#fca5a5}
+[data-theme="dark"] .badge-export{background:#1e3a5f;color:#93c5fd}
+[data-theme="dark"] .badge-domestic{background:#052e16;color:#86efac}
+[data-theme="dark"] .badge-whatsapp{background:#064e3b;color:#6ee7b7}
+[data-theme="dark"] .badge-email{background:#1e3a5f;color:#93c5fd}
+[data-theme="dark"] .badge-website{background:#2e1065;color:#c4b5fd}
+
+/* PAGES */
+.page{display:none}
+.page.active{display:block}
+
+/* LEADS PAGE */
+.leads-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.filter-select{padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:12px;outline:none;cursor:pointer;min-width:120px}
+.filter-select:focus{border-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;transition:all .15s}
+.btn:hover{background:var(--surface2)}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:var(--accent-dark)}
+.btn-success{background:var(--green);color:#fff;border-color:var(--green)}
+.btn-success:hover{opacity:.9}
+.btn i{font-size:14px}
+.leads-search{flex:1;min-width:200px;position:relative}
+.leads-search input{width:100%;padding:8px 12px 8px 34px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:12px;outline:none}
+.leads-search input:focus{border-color:var(--accent)}
+.leads-search i{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:14px;pointer-events:none}
+.action-btn{background:none;border:none;color:var(--text3);cursor:pointer;padding:3px;border-radius:4px;font-size:14px;transition:color .1s}
+.action-btn:hover{color:var(--accent)}
+
+/* NOTIFICATIONS PANEL */
+.notif-panel{position:fixed;top:var(--header-h);right:0;width:320px;background:var(--surface);border-left:1px solid var(--border);height:calc(100vh - var(--header-h));z-index:200;transform:translateX(100%);transition:transform .3s;box-shadow:var(--shadow-md);overflow-y:auto}
+.notif-panel.open{transform:translateX(0)}
+.notif-panel-header{padding:16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--surface)}
+.notif-item{padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s}
+.notif-item:hover{background:var(--surface2)}
+.notif-item.unread{border-left:3px solid var(--accent)}
+.notif-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:3px}
+.notif-desc{font-size:11px;color:var(--text2);line-height:1.4}
+.notif-time{font-size:10px;color:var(--text3);margin-top:4px}
+
+/* PROGRESS */
+.progress-bar{height:6px;border-radius:3px;background:var(--surface2);overflow:hidden}
+.progress-fill{height:100%;border-radius:3px;transition:width .6s ease}
+
+/* FUNNEL */
+.funnel-wrap{display:flex;flex-direction:column;gap:8px;padding:8px 0}
+.funnel-row{display:flex;align-items:center;gap:10px}
+.funnel-label{font-size:11px;color:var(--text2);width:110px;text-align:right;flex-shrink:0}
+.funnel-bar-wrap{flex:1;position:relative;height:28px;display:flex;align-items:center}
+.funnel-bar{height:22px;border-radius:4px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:10px;font-weight:700;color:#fff;transition:width .6s ease;min-width:30px}
+.funnel-count{font-size:11px;color:var(--text3);width:40px;text-align:right;flex-shrink:0}
+
+/* ACTIVITY */
+.activity-list{display:flex;flex-direction:column;gap:0}
+.activity-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.activity-item:last-child{border-bottom:none}
+.act-icon{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-top:2px}
+.act-content{flex:1;min-width:0}
+.act-title{font-size:12px;font-weight:500;color:var(--text);margin-bottom:2px}
+.act-desc{font-size:11px;color:var(--text2)}
+.act-time{font-size:10px;color:var(--text3);margin-top:2px}
+
+/* MOBILE */
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:99}
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .sidebar-overlay.show{display:block}
+  .main{margin-left:0}
+  .menu-btn{display:flex}
+  .charts-grid{grid-template-columns:1fr}
+  .tables-grid{grid-template-columns:1fr}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .content{padding:16px}
+  .chart-card.full{grid-column:auto}
+  .header{padding:0 16px}
+  .search-wrap{display:none}
+}
+@media(max-width:480px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .kpi-value{font-size:22px}
+}
+
+/* UTILS */
+.flex{display:flex}.items-center{align-items:center}.gap-2{gap:8px}.gap-3{gap:12px}.mt-1{margin-top:4px}.text-sm{font-size:12px}.text-xs{font-size:11px}.text-muted{color:var(--text3)}.font-semibold{font-weight:600}.ml-auto{margin-left:auto}
+.pulse{animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;animation:pulse 2s infinite}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+/* TOOLTIP */
+[title]{cursor:help}
+
+/* ROLE MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal{background:var(--surface);border-radius:var(--radius-lg);padding:32px;width:380px;box-shadow:var(--shadow-md);border:1px solid var(--border)}
+.modal h2{font-size:20px;font-weight:700;color:var(--text);margin-bottom:6px}
+.modal p{font-size:13px;color:var(--text2);margin-bottom:24px}
+.role-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px}
+.role-card{padding:14px;border:2px solid var(--border);border-radius:10px;cursor:pointer;text-align:center;transition:all .15s}
+.role-card:hover{border-color:var(--accent)}
+.role-card.selected{border-color:var(--accent);background:var(--accent-light)}
+.role-card i{font-size:24px;color:var(--accent);display:block;margin-bottom:6px}
+.role-card .role-name{font-size:12px;font-weight:600;color:var(--text)}
+.role-card .role-desc{font-size:10px;color:var(--text3);margin-top:2px}
+
+/* DATE CHIP */
+.date-chip{background:var(--surface2);border:1px solid var(--border);padding:3px 10px;border-radius:20px;font-size:11px;color:var(--text2);display:flex;align-items:center;gap:5px}
+</style>
+</head>
+<body>
+
+<!-- ROLE SELECT MODAL -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal">
+    <h2>Welcome to ChemCRM</h2>
+    <p>Select your role to enter the dashboard with appropriate access permissions.</p>
+    <div class="role-options">
+      <div class="role-card selected" onclick="selectRole(this,'Admin')" data-role="Admin">
+        <i class="ti ti-shield-check"></i>
+        <div class="role-name">Admin</div>
+        <div class="role-desc">Full access</div>
+      </div>
+      <div class="role-card" onclick="selectRole(this,'Sales Manager')" data-role="Sales Manager">
+        <i class="ti ti-briefcase"></i>
+        <div class="role-name">Sales Manager</div>
+        <div class="role-desc">Team leads</div>
+      </div>
+      <div class="role-card" onclick="selectRole(this,'Sales Rep')" data-role="Sales Rep">
+        <i class="ti ti-user-circle"></i>
+        <div class="role-name">Sales Rep</div>
+        <div class="role-desc">Own leads</div>
+      </div>
+      <div class="role-card" onclick="selectRole(this,'Viewer')" data-role="Viewer">
+        <i class="ti ti-eye"></i>
+        <div class="role-name">Viewer</div>
+        <div class="role-desc">Read only</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="login()">
+      <i class="ti ti-login"></i> Enter Dashboard
+    </button>
+  </div>
+</div>
+
+<!-- NOTIFICATION PANEL -->
+<div class="notif-panel" id="notifPanel">
+  <div class="notif-panel-header">
+    <span style="font-size:14px;font-weight:700;color:var(--text)">Notifications</span>
+    <button class="action-btn" onclick="toggleNotif()"><i class="ti ti-x"></i></button>
+  </div>
+  <div id="notifList"></div>
+</div>
+<div class="sidebar-overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon"><i class="ti ti-flask"></i></div>
+      <div>
+        <div class="logo-text">ChemCRM</div>
+        <div class="logo-sub">Chemical Trading</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Main</div>
+      <button class="nav-item active" onclick="showPage('dashboard',this)"><i class="ti ti-layout-dashboard"></i>Dashboard</button>
+      <button class="nav-item" onclick="showPage('leads',this)"><i class="ti ti-users"></i>Leads<span class="nav-badge" id="newLeadsBadge">8</span></button>
+      <button class="nav-item" onclick="showPage('quotations',this)"><i class="ti ti-file-invoice"></i>Quotations</button>
+      <button class="nav-item" onclick="showPage('followups',this)"><i class="ti ti-clock"></i>Follow Ups<span class="nav-badge" id="followupBadge">5</span></button>
+      <div class="nav-section" style="margin-top:8px">Operations</div>
+      <button class="nav-item" onclick="showPage('export',this)"><i class="ti ti-ship"></i>Export Orders</button>
+      <button class="nav-item" onclick="showPage('domestic',this)"><i class="ti ti-truck"></i>Domestic Orders</button>
+      <button class="nav-item" onclick="showPage('products',this)"><i class="ti ti-flask-2"></i>Products</button>
+      <div class="nav-section" style="margin-top:8px">Reports</div>
+      <button class="nav-item" onclick="showPage('analytics',this)"><i class="ti ti-chart-bar"></i>Analytics</button>
+      <button class="nav-item" onclick="showPage('settings',this)"><i class="ti ti-settings"></i>Settings</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="avatar" id="sidebarAvatar">AD</div>
+        <div class="user-info">
+          <div class="user-name" id="sidebarName">Arjun Mehta</div>
+          <div class="user-role" id="sidebarRole">Admin</div>
+        </div>
+        <button class="action-btn" onclick="document.getElementById('loginModal').style.display='flex'" title="Switch role"><i class="ti ti-switch-horizontal"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <!-- HEADER -->
+    <header class="header">
+      <div class="header-left">
+        <button class="menu-btn" onclick="toggleSidebar()"><i class="ti ti-menu-2"></i></button>
+        <div>
+          <div class="page-title" id="pageTitle">Dashboard</div>
+          <div class="breadcrumb">ChemCRM / <span id="breadcrumb">Overview</span></div>
+        </div>
+      </div>
+      <div class="search-wrap">
+        <i class="ti ti-search search-icon"></i>
+        <input type="text" class="search-input" placeholder="Search leads, quotations, products…" oninput="globalSearch(this.value)">
+      </div>
+      <div class="header-actions">
+        <div class="date-chip"><i class="ti ti-calendar" style="font-size:12px"></i><span id="dateDisplay"></span></div>
+        <div class="live-dot" title="Real-time sync active"></div>
+        <button class="icon-btn" onclick="toggleTheme()" id="themeBtn" title="Toggle dark mode"><i class="ti ti-sun"></i></button>
+        <button class="icon-btn" onclick="toggleNotif()" title="Notifications">
+          <i class="ti ti-bell"></i>
+          <span class="notif-dot"></span>
+        </button>
+        <div class="header-avatar" title="Profile" id="headerAvatar">AD</div>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- DASHBOARD PAGE -->
+      <div class="page active" id="page-dashboard">
+
+        <!-- KPI CARDS -->
+        <div class="kpi-grid">
+          <div class="kpi-card blue">
+            <div class="kpi-header">
+              <div class="kpi-label">Total Leads</div>
+              <div class="kpi-icon blue"><i class="ti ti-users"></i></div>
+            </div>
+            <div class="kpi-value">1,284</div>
+            <div class="kpi-change up"><i class="ti ti-trending-up"></i> +12.4% vs last month</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-header">
+              <div class="kpi-label">New Leads Today</div>
+              <div class="kpi-icon green"><i class="ti ti-user-plus"></i></div>
+            </div>
+            <div class="kpi-value" id="newLeadsToday">8</div>
+            <div class="kpi-change up"><i class="ti ti-trending-up"></i> +3 since yesterday</div>
+          </div>
+          <div class="kpi-card blue">
+            <div class="kpi-header">
+              <div class="kpi-label">Export Leads</div>
+              <div class="kpi-icon blue"><i class="ti ti-ship"></i></div>
+            </div>
+            <div class="kpi-value">742</div>
+            <div class="kpi-change up"><i class="ti ti-trending-up"></i> 57.8% of total</div>
+          </div>
+          <div class="kpi-card teal">
+            <div class="kpi-header">
+              <div class="kpi-label">Domestic Leads</div>
+              <div class="kpi-icon green"><i class="ti ti-truck"></i></div>
+            </div>
+            <div class="kpi-value">542</div>
+            <div class="kpi-change up"><i class="ti ti-trending-up"></i> 42.2% of total</div>
+          </div>
+          <div class="kpi-card amber">
+            <div class="kpi-header">
+              <div class="kpi-label">Pending Follow Ups</div>
+              <div class="kpi-icon amber"><i class="ti ti-clock"></i></div>
+            </div>
+            <div class="kpi-value">47</div>
+            <div class="kpi-change down"><i class="ti ti-alert-circle"></i> 5 overdue today</div>
+          </div>
+          <div class="kpi-card purple">
+            <div class="kpi-header">
+              <div class="kpi-label">Quotations Sent</div>
+              <div class="kpi-icon purple"><i class="ti ti-file-invoice"></i></div>
+            </div>
+            <div class="kpi-value">312</div>
+            <div class="kpi-change up"><i class="ti ti-trending-up"></i> +18 this week</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-header">
+              <div class="kpi-label">Won Leads</div>
+              <div class="kpi-icon green"><i class="ti ti-trophy"></i></div>
+            </div>
+            <div class="kpi-value">198</div>
+            <div class="kpi-change up"><i class="ti ti-trending-up"></i> 15.4% conversion</div>
+          </div>
+          <div class="kpi-card red">
+            <div class="kpi-header">
+              <div class="kpi-label">Lost Leads</div>
+              <div class="kpi-icon red"><i class="ti ti-x"></i></div>
+            </div>
+            <div class="kpi-value">86</div>
+            <div class="kpi-change down"><i class="ti ti-trending-down"></i> 6.7% loss rate</div>
+          </div>
+          <div class="kpi-card green" style="grid-column:span 2">
+            <div class="kpi-header">
+              <div class="kpi-label">Revenue This Month</div>
+              <div class="kpi-icon green"><i class="ti ti-currency-rupee"></i></div>
+            </div>
+            <div class="kpi-value">₹ 2,84,50,000</div>
+            <div class="kpi-change up"><i class="ti ti-trending-up"></i> +23.1% vs last month — Target: ₹3 Cr</div>
+          </div>
+        </div>
+
+        <!-- CHARTS -->
+        <div class="section-title"><i class="ti ti-chart-dots"></i>Analytics Overview</div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <div class="chart-title">Lead Sources</div>
+            <div class="chart-sub">WhatsApp · Email · Website · Cold Call · Referral</div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-dot" style="background:#25d366"></span>WhatsApp 38%</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#2563eb"></span>Email 27%</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#7c3aed"></span>Website 18%</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#d97706"></span>Cold Call 10%</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#db2777"></span>Referral 7%</span>
+            </div>
+            <div class="chart-wrap" style="height:220px">
+              <canvas id="sourceChart" role="img" aria-label="Doughnut chart: WhatsApp 38%, Email 27%, Website 18%, Cold Call 10%, Referral 7%">Lead sources breakdown.</canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Export vs Domestic Orders</div>
+            <div class="chart-sub">Monthly comparison — current year</div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-dot" style="background:#2563eb"></span>Export</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#059669"></span>Domestic</span>
+            </div>
+            <div class="chart-wrap" style="height:220px">
+              <canvas id="expdomChart" role="img" aria-label="Bar chart comparing export vs domestic orders per month">Monthly export vs domestic.</canvas>
+            </div>
+          </div>
+          <div class="chart-card full">
+            <div class="chart-title">Monthly Sales Trend</div>
+            <div class="chart-sub">Revenue in ₹ Lakhs — last 12 months</div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-dot" style="background:#2563eb"></span>Total Revenue</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#7c3aed;border-radius:2px;border:2px dashed #7c3aed;background:none;width:14px;height:2px"></span>Target</span>
+            </div>
+            <div class="chart-wrap" style="height:220px">
+              <canvas id="trendChart" role="img" aria-label="Line chart of monthly sales revenue over 12 months">Monthly sales trend.</canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Lead Conversion Funnel</div>
+            <div class="chart-sub">Pipeline health — all leads</div>
+            <div class="funnel-wrap" id="funnelWrap"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Product-wise Revenue</div>
+            <div class="chart-sub">Top chemicals by revenue ₹L</div>
+            <div class="chart-wrap" style="height:240px">
+              <canvas id="productChart" role="img" aria-label="Horizontal bar chart of revenue by chemical product">Product revenue breakdown.</canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- TABLES -->
+        <div class="section-title"><i class="ti ti-table"></i>Recent Activity</div>
+        <div class="tables-grid">
+          <div class="table-card full">
+            <div class="table-header">
+              <span class="section-title" style="margin:0">Recent Leads</span>
+              <button class="btn" onclick="showPage('leads',document.querySelector('.nav-item:nth-child(2)'))"><i class="ti ti-arrow-right"></i>View All</button>
+            </div>
+            <div class="table-wrap">
+              <table id="recentLeadsTable">
+                <thead><tr><th>Customer</th><th>Company</th><th>Product</th><th>Country</th><th>Source</th><th>Status</th><th>Assigned</th><th>Date</th></tr></thead>
+                <tbody id="recentLeadsTbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-card">
+            <div class="table-header">
+              <span class="section-title" style="margin:0">Recent Quotations</span>
+              <span class="badge badge-new">312 total</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Quote #</th><th>Company</th><th>Amount</th><th>Status</th></tr></thead>
+                <tbody id="quotesTbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-card">
+            <div class="table-header">
+              <span class="section-title" style="margin:0">Pending Follow Ups</span>
+              <span class="badge badge-lost">47 pending</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Lead</th><th>Due</th><th>Priority</th><th>Assigned</th></tr></thead>
+                <tbody id="followupTbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-card full">
+            <div class="table-header">
+              <span class="section-title" style="margin:0">Recent Activities</span>
+              <div class="live-dot"></div>
+            </div>
+            <div class="activity-list" id="activityList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LEADS PAGE -->
+      <div class="page" id="page-leads">
+        <div class="leads-toolbar">
+          <div class="leads-search">
+            <i class="ti ti-search"></i>
+            <input type="text" placeholder="Search by name, company, product…" oninput="filterLeads(this.value)" id="leadsSearch">
+          </div>
+          <select class="filter-select" id="statusFilter" onchange="filterLeads(document.getElementById('leadsSearch').value)">
+            <option value="">All Status</option>
+            <option>New</option><option>Contacted</option><option>Quotation Sent</option>
+            <option>Follow Up</option><option>Negotiation</option><option>Won</option><option>Lost</option>
+          </select>
+          <select class="filter-select" id="typeFilter" onchange="filterLeads(document.getElementById('leadsSearch').value)">
+            <option value="">All Types</option><option>Export</option><option>Domestic</option>
+          </select>
+          <select class="filter-select" id="assignFilter" onchange="filterLeads(document.getElementById('leadsSearch').value)">
+            <option value="">All Reps</option>
+            <option>Arjun Mehta</option><option>Priya Sharma</option><option>Vikram Singh</option><option>Neha Gupta</option>
+          </select>
+          <button class="btn btn-success" onclick="exportToExcel()"><i class="ti ti-table-export"></i>Export Excel</button>
+          <button class="btn btn-primary" onclick="addLeadModal()"><i class="ti ti-plus"></i>Add Lead</button>
+        </div>
+        <div class="table-card">
+          <div class="table-wrap">
+            <table id="leadsTable">
+              <thead><tr>
+                <th><input type="checkbox" onchange="toggleAllLeads(this)"></th>
+                <th>Customer</th><th>Company</th><th>Product</th><th>Qty (MT)</th>
+                <th>Country</th><th>Source</th><th>Type</th><th>Status</th>
+                <th>Assigned To</th><th>Created</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="leadsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text3)">
+          <span id="leadsCount">Showing 0 leads</span>
+          <div class="flex gap-2">
+            <button class="btn" onclick="prevPage()"><i class="ti ti-chevron-left"></i></button>
+            <span id="pageInfo" style="padding:8px 12px;font-size:12px;color:var(--text2)">Page 1 of 1</span>
+            <button class="btn" onclick="nextPage()"><i class="ti ti-chevron-right"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- OTHER PAGES (stubs) -->
+      <div class="page" id="page-quotations"><div class="table-card" style="padding:40px;text-align:center"><i class="ti ti-file-invoice" style="font-size:48px;color:var(--text3)"></i><p style="margin-top:12px;color:var(--text2)">Quotations module — showing 312 records</p><button class="btn btn-primary" style="margin-top:16px;margin-left:auto;margin-right:auto" onclick="showPage('dashboard',document.querySelector('.nav-item'))"><i class="ti ti-arrow-left"></i> Back to Dashboard</button></div></div>
+      <div class="page" id="page-followups"><div class="table-card" style="padding:40px;text-align:center"><i class="ti ti-clock" style="font-size:48px;color:var(--text3)"></i><p style="margin-top:12px;color:var(--text2)">Follow Ups module — 47 pending tasks</p><button class="btn btn-primary" style="margin-top:16px;margin-left:auto;margin-right:auto" onclick="showPage('dashboard',document.querySelector('.nav-item'))"><i class="ti ti-arrow-left"></i> Back to Dashboard</button></div></div>
+      <div class="page" id="page-export"><div class="table-card" style="padding:40px;text-align:center"><i class="ti ti-ship" style="font-size:48px;color:var(--text3)"></i><p style="margin-top:12px;color:var(--text2)">Export Orders — 742 active export leads</p><button class="btn btn-primary" style="margin-top:16px;margin-left:auto;margin-right:auto" onclick="showPage('dashboard',document.querySelector('.nav-item'))"><i class="ti ti-arrow-left"></i> Back to Dashboard</button></div></div>
+      <div class="page" id="page-domestic"><div class="table-card" style="padding:40px;text-align:center"><i class="ti ti-truck" style="font-size:48px;color:var(--text3)"></i><p style="margin-top:12px;color:var(--text2)">Domestic Orders — 542 domestic leads</p><button class="btn btn-primary" style="margin-top:16px;margin-left:auto;margin-right:auto" onclick="showPage('dashboard',document.querySelector('.nav-item'))"><i class="ti ti-arrow-left"></i> Back to Dashboard</button></div></div>
+      <div class="page" id="page-products"><div class="table-card" style="padding:40px;text-align:center"><i class="ti ti-flask-2" style="font-size:48px;color:var(--text3)"></i><p style="margin-top:12px;color:var(--text2)">Products Catalog — Chemicals & Specialty Products</p><button class="btn btn-primary" style="margin-top:16px;margin-left:auto;margin-right:auto" onclick="showPage('dashboard',document.querySelector('.nav-item'))"><i class="ti ti-arrow-left"></i> Back to Dashboard</button></div></div>
+      <div class="page" id="page-analytics"><div class="table-card" style="padding:40px;text-align:center"><i class="ti ti-chart-bar" style="font-size:48px;color:var(--text3)"></i><p style="margin-top:12px;color:var(--text2)">Advanced Analytics & Reports</p><button class="btn btn-primary" style="margin-top:16px;margin-left:auto;margin-right:auto" onclick="showPage('dashboard',document.querySelector('.nav-item'))"><i class="ti ti-arrow-left"></i> Back to Dashboard</button></div></div>
+      <div class="page" id="page-settings"><div class="table-card" style="padding:40px;text-align:center"><i class="ti ti-settings" style="font-size:48px;color:var(--text3)"></i><p style="margin-top:12px;color:var(--text2)">Settings — Users, Roles, Integrations</p><button class="btn btn-primary" style="margin-top:16px;margin-left:auto;margin-right:auto" onclick="showPage('dashboard',document.querySelector('.nav-item'))"><i class="ti ti-arrow-left"></i> Back to Dashboard</button></div></div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// ===================== DATA =====================
+const REPS = ['Arjun Mehta','Priya Sharma','Vikram Singh','Neha Gupta','Rohit Patel'];
+const PRODUCTS = ['Sodium Hydroxide','Sulfuric Acid','Hydrochloric Acid','Calcium Carbonate','Titanium Dioxide','Sodium Carbonate','Potassium Chloride','Methanol','Ethanol','Acetic Acid','Benzene','Toluene','Caustic Soda','Chlorine Gas','Hydrogen Peroxide'];
+const COMPANIES = ['Tata Chemicals','Reliance Industries','BASF India','Dow Chemical India','Atul Ltd','SRF Limited','Gujarat Fluorochemicals','Vinati Organics','Deepak Nitrite','PI Industries','Navin Fluorine','Fine Organic','Sudarshan Chemical','Camlin Fine Sciences','Laxmi Organic'];
+const COUNTRIES = ['India','China','USA','UAE','Germany','Indonesia','Bangladesh','Vietnam','Saudi Arabia','Malaysia','Japan','South Korea','UK','Netherlands','Brazil'];
+const SOURCES = ['WhatsApp','Email','Website','Cold Call','Referral'];
+const STATUSES = ['New','Contacted','Quotation Sent','Follow Up','Negotiation','Won','Lost'];
+const NAMES = ['Rajesh Kumar','Sunita Patel','Amit Shah','Kavita Reddy','Mohammed Al-Farsi','Zhang Wei','John Smith','Maria Garcia','Hans Müller','Fatima Al-Zahra','Kenji Tanaka','Ananya Iyer','Vikash Tiwari','Deepa Nair','Sanjay Gupta','Aarav Chopra','Meena Krishnan','Ravi Joshi','Pooja Singh','Akira Yamamoto'];
+
+function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function pick(arr){return arr[rnd(0,arr.length-1)]}
+function dateStr(daysAgo){
+  const d=new Date();d.setDate(d.getDate()-daysAgo);
+  return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'});
+}
+
+const allLeads=[];
+for(let i=1;i<=120;i++){
+  const st=pick(STATUSES);
+  const country=pick(COUNTRIES);
+  allLeads.push({
+    id:'LD-'+String(i).padStart(4,'0'),
+    name:pick(NAMES),company:pick(COMPANIES),product:pick(PRODUCTS),
+    qty:rnd(1,500),country,
+    source:pick(SOURCES),
+    type:country==='India'?'Domestic':'Export',
+    status:st,assigned:pick(REPS),
+    date:dateStr(rnd(0,120)),
+    amount:'₹'+rnd(5,500)+' L'
+  });
+}
+
+const NOTIFICATIONS=[
+  {title:'New lead from WhatsApp',desc:'Zhang Wei — Sulfuric Acid, 200 MT, China',time:'2 min ago',unread:true},
+  {title:'Follow-up overdue',desc:'Rajesh Kumar — HCl 50 MT — was due yesterday',time:'15 min ago',unread:true},
+  {title:'Quotation accepted',desc:'Tata Chemicals confirmed order ₹48L',time:'1 hr ago',unread:true},
+  {title:'New lead via Website',desc:'Hans Müller — Titanium Dioxide, Germany',time:'2 hr ago',unread:false},
+  {title:'Payment received',desc:'BASF India — ₹1.2 Cr cleared',time:'3 hr ago',unread:false},
+  {title:'Lead assigned to you',desc:'Sodium Hydroxide enquiry — UAE client',time:'4 hr ago',unread:false},
+];
+
+// ===================== ROLE & LOGIN =====================
+let currentRole='Admin';
+const roleAbbr={Admin:'AD','Sales Manager':'SM','Sales Rep':'SR',Viewer:'VW'};
+const roleColor={Admin:'#2563eb','Sales Manager':'#7c3aed','Sales Rep':'#059669',Viewer:'#d97706'};
+
+function selectRole(el,role){
+  document.querySelectorAll('.role-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');currentRole=role;
+}
+function login(){
+  const abbr=roleAbbr[currentRole]||'US';
+  document.getElementById('loginModal').style.display='none';
+  document.getElementById('sidebarAvatar').textContent=abbr;
+  document.getElementById('sidebarAvatar').style.background=roleColor[currentRole]||'';
+  document.getElementById('headerAvatar').textContent=abbr;
+  document.getElementById('sidebarName').textContent=currentRole==='Admin'?'Arjun Mehta':currentRole==='Sales Manager'?'Priya Sharma':currentRole==='Sales Rep'?'Vikram Singh':'Guest User';
+  document.getElementById('sidebarRole').textContent=currentRole;
+  if(currentRole==='Viewer'){
+    document.querySelector('.btn-primary')&&[...document.querySelectorAll('.btn-primary,.btn-success')].forEach(b=>{b.style.display='none'});
+  }
+}
+
+// ===================== PAGES =====================
+function showPage(id,navEl){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(navEl)navEl.classList.add('active');
+  const titles={dashboard:'Dashboard',leads:'Lead Management',quotations:'Quotations',followups:'Follow Ups',export:'Export Orders',domestic:'Domestic Orders',products:'Products',analytics:'Analytics',settings:'Settings'};
+  document.getElementById('pageTitle').textContent=titles[id]||id;
+  document.getElementById('breadcrumb').textContent=titles[id]||id;
+  if(id==='leads'){renderLeadsTable(allLeads);}
+  closeSidebar();
+}
+
+// ===================== THEME =====================
+let dark=false;
+function toggleTheme(){
+  dark=!dark;
+  document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+  document.getElementById('themeBtn').innerHTML=dark?'<i class="ti ti-moon"></i>':'<i class="ti ti-sun"></i>';
+  updateChartTheme();
+}
+
+// ===================== SIDEBAR MOBILE =====================
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// ===================== NOTIFICATIONS =====================
+function toggleNotif(){
+  document.getElementById('notifPanel').classList.toggle('open');
+}
+function renderNotifs(){
+  const list=document.getElementById('notifList');
+  list.innerHTML=NOTIFICATIONS.map(n=>`
+    <div class="notif-item ${n.unread?'unread':''}">
+      <div class="notif-title">${n.title}</div>
+      <div class="notif-desc">${n.desc}</div>
+      <div class="notif-time">${n.time}</div>
+    </div>
+  `).join('');
+}
+
+// ===================== DATE =====================
+function setDate(){
+  const d=new Date();
+  document.getElementById('dateDisplay').textContent=d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+}
+
+// ===================== STATUS BADGE =====================
+const statusClass={New:'badge-new',Contacted:'badge-contacted','Quotation Sent':'badge-quotation','Follow Up':'badge-followup',Negotiation:'badge-negotiation',Won:'badge-won',Lost:'badge-lost'};
+const sourceClass={WhatsApp:'badge-whatsapp',Email:'badge-email',Website:'badge-website','Cold Call':'badge-new',Referral:'badge-negotiation'};
+function statusBadge(s){return `<span class="badge ${statusClass[s]||'badge-new'}">${s}</span>`}
+function sourceBadge(s){return `<span class="badge ${sourceClass[s]||'badge-new'}">${s}</span>`}
+function typeBadge(t){return `<span class="badge ${t==='Export'?'badge-export':'badge-domestic'}">${t}</span>`}
+
+// ===================== RECENT LEADS TABLE (DASHBOARD) =====================
+function renderRecentLeads(){
+  const tbody=document.getElementById('recentLeadsTbody');
+  const slice=allLeads.slice(0,8);
+  tbody.innerHTML=slice.map(l=>`
+    <tr>
+      <td>${l.name}</td>
+      <td style="color:var(--text2)">${l.company}</td>
+      <td>${l.product}</td>
+      <td><span class="badge badge-new">${l.country}</span></td>
+      <td>${sourceBadge(l.source)}</td>
+      <td>${statusBadge(l.status)}</td>
+      <td style="color:var(--text2)">${l.assigned.split(' ')[0]}</td>
+      <td style="color:var(--text3)">${l.date}</td>
+    </tr>
+  `).join('');
+}
+
+// ===================== QUOTATIONS TABLE =====================
+function renderQuotations(){
+  const tbody=document.getElementById('quotesTbody');
+  const quotes=[
+    ['QT-2401','Reliance Industries','₹48.5 L','Won'],
+    ['QT-2402','BASF India','₹1.2 Cr','Sent'],
+    ['QT-2403','Tata Chemicals','₹32 L','Negotiation'],
+    ['QT-2404','Atul Ltd','₹15 L','Sent'],
+    ['QT-2405','SRF Limited','₹67 L','Lost'],
+    ['QT-2406','Dow India','₹90 L','Won'],
+  ];
+  tbody.innerHTML=quotes.map(q=>`
+    <tr>
+      <td style="color:var(--accent);font-weight:600">${q[0]}</td>
+      <td>${q[1]}</td>
+      <td style="font-weight:600">${q[2]}</td>
+      <td>${statusBadge(q[3]==='Sent'?'Quotation Sent':q[3])}</td>
+    </tr>
+  `).join('');
+}
+
+// ===================== FOLLOW UPS TABLE =====================
+function renderFollowUps(){
+  const tbody=document.getElementById('followupTbody');
+  const fu=[
+    ['Rajesh Kumar','Today','badge-high','High','Arjun'],
+    ['Zhang Wei','Yesterday','badge-high','High','Priya'],
+    ['Maria Garcia','Tomorrow','badge-medium','Medium','Vikram'],
+    ['Sunita Patel','In 2 days','badge-medium','Medium','Neha'],
+    ['Mohammed Al-Farsi','In 3 days','badge-low','Low','Rohit'],
+  ];
+  tbody.innerHTML=fu.map(f=>`
+    <tr>
+      <td>${f[0]}</td>
+      <td style="color:var(--text2)">${f[1]}</td>
+      <td><span class="badge ${f[2]}">${f[3]}</span></td>
+      <td style="color:var(--text2)">${f[4]}</td>
+    </tr>
+  `).join('');
+}
+
+// ===================== ACTIVITY LIST =====================
+function renderActivity(){
+  const activities=[
+    {icon:'ti-user-plus',color:'#2563eb',bg:'#eff6ff',title:'New lead added',desc:'Zhang Wei — Sulfuric Acid, 200 MT, China',time:'2 min ago'},
+    {icon:'ti-file-invoice',color:'#7c3aed',bg:'#f5f3ff',title:'Quotation QT-2406 sent',desc:'Dow India — Sodium Hydroxide — ₹90 L',time:'18 min ago'},
+    {icon:'ti-phone',color:'#059669',bg:'#ecfdf5',title:'Follow-up call completed',desc:'Arjun Mehta called Rajesh Kumar — HCl enquiry',time:'45 min ago'},
+    {icon:'ti-check',color:'#059669',bg:'#ecfdf5',title:'Lead won!',desc:'Reliance Industries — ₹48.5L deal closed',time:'1 hr ago'},
+    {icon:'ti-currency-rupee',color:'#d97706',bg:'#fffbeb',title:'Payment received',desc:'BASF India — ₹1.2 Cr — cleared',time:'2 hr ago'},
+    {icon:'ti-user-circle',color:'#db2777',bg:'#fdf4ff',title:'Lead reassigned',desc:'Mohammed Al-Farsi moved to Priya Sharma',time:'3 hr ago'},
+    {icon:'ti-x',color:'#dc2626',bg:'#fef2f2',title:'Lead marked as lost',desc:'SRF Limited — Benzene 300 MT — lost to competitor',time:'4 hr ago'},
+    {icon:'ti-message',color:'#2563eb',bg:'#eff6ff',title:'WhatsApp enquiry received',desc:'Kenji Tanaka — Methanol 500 MT — Japan',time:'5 hr ago'},
+  ];
+  document.getElementById('activityList').innerHTML=activities.map(a=>`
+    <div class="activity-item">
+      <div class="act-icon" style="background:${a.bg};color:${a.color}"><i class="ti ${a.icon}"></i></div>
+      <div class="act-content">
+        <div class="act-title">${a.title}</div>
+        <div class="act-desc">${a.desc}</div>
+        <div class="act-time">${a.time}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ===================== FUNNEL =====================
+function renderFunnel(){
+  const stages=[
+    {label:'Total Leads',count:1284,color:'#2563eb'},
+    {label:'Contacted',count:980,color:'#7c3aed'},
+    {label:'Quotation Sent',count:312,color:'#d97706'},
+    {label:'Negotiation',count:198,color:'#db2777'},
+    {label:'Won',count:198,color:'#059669'},
+    {label:'Lost',count:86,color:'#dc2626'},
+  ];
+  const max=stages[0].count;
+  document.getElementById('funnelWrap').innerHTML=stages.map(s=>`
+    <div class="funnel-row">
+      <div class="funnel-label">${s.label}</div>
+      <div class="funnel-bar-wrap">
+        <div class="funnel-bar" style="width:${Math.round(s.count/max*100)}%;background:${s.color}">${Math.round(s.count/max*100)}%</div>
+      </div>
+      <div class="funnel-count">${s.count.toLocaleString()}</div>
+    </div>
+  `).join('');
+}
+
+// ===================== LEADS TABLE (LEADS PAGE) =====================
+let currentPage=1,pageSize=15,filteredLeads=allLeads;
+function renderLeadsTable(leads){
+  filteredLeads=leads;
+  const start=(currentPage-1)*pageSize,end=start+pageSize;
+  const slice=leads.slice(start,end);
+  document.getElementById('leadsCount').textContent=`Showing ${Math.min(end,leads.length)} of ${leads.length} leads`;
+  document.getElementById('pageInfo').textContent=`Page ${currentPage} of ${Math.max(1,Math.ceil(leads.length/pageSize))}`;
+  document.getElementById('leadsTbody').innerHTML=slice.map(l=>`
+    <tr>
+      <td><input type="checkbox" class="lead-chk" value="${l.id}"></td>
+      <td>${l.name}<br><span style="font-size:10px;color:var(--text3)">${l.id}</span></td>
+      <td>${l.company}</td>
+      <td>${l.product}</td>
+      <td style="text-align:right">${l.qty}</td>
+      <td>${l.country}</td>
+      <td>${sourceBadge(l.source)}</td>
+      <td>${typeBadge(l.type)}</td>
+      <td>${statusBadge(l.status)}</td>
+      <td><div style="display:flex;align-items:center;gap:6px"><div class="avatar" style="width:22px;height:22px;font-size:9px;flex-shrink:0">${l.assigned.split(' ').map(w=>w[0]).join('')}</div>${l.assigned.split(' ')[0]}</div></td>
+      <td style="color:var(--text3)">${l.date}</td>
+      <td>
+        <div class="flex gap-2">
+          <button class="action-btn" title="Edit"><i class="ti ti-edit"></i></button>
+          <button class="action-btn" title="Call"><i class="ti ti-phone"></i></button>
+          <button class="action-btn" title="WhatsApp" style="color:#25d366"><i class="ti ti-brand-whatsapp"></i></button>
+          <button class="action-btn" title="Delete" style="color:var(--red)"><i class="ti ti-trash"></i></button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterLeads(q){
+  const status=document.getElementById('statusFilter').value;
+  const type=document.getElementById('typeFilter').value;
+  const assign=document.getElementById('assignFilter').value;
+  const search=(q||'').toLowerCase();
+  currentPage=1;
+  const res=allLeads.filter(l=>{
+    const matchQ=!search||[l.name,l.company,l.product,l.country].some(v=>v.toLowerCase().includes(search));
+    const matchS=!status||l.status===status;
+    const matchT=!type||l.type===type;
+    const matchA=!assign||l.assigned===assign;
+    return matchQ&&matchS&&matchT&&matchA;
+  });
+  renderLeadsTable(res);
+}
+function prevPage(){if(currentPage>1){currentPage--;renderLeadsTable(filteredLeads);}}
+function nextPage(){if(currentPage<Math.ceil(filteredLeads.length/pageSize)){currentPage++;renderLeadsTable(filteredLeads);}}
+function toggleAllLeads(cb){document.querySelectorAll('.lead-chk').forEach(c=>c.checked=cb.checked);}
+function addLeadModal(){alert('Add Lead form would open as a modal in production. Dummy data pre-loaded for demo.');}
+function globalSearch(v){if(document.getElementById('page-leads').classList.contains('active'))filterLeads(v);}
+
+// ===================== EXCEL EXPORT =====================
+function exportToExcel(){
+  const data=filteredLeads.map(l=>({ID:l.id,Customer:l.name,Company:l.company,Product:l.product,'Qty (MT)':l.qty,Country:l.country,Source:l.source,Type:l.type,Status:l.status,'Assigned To':l.assigned,'Created Date':l.date}));
+  const ws=XLSX.utils.json_to_sheet(data);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Leads');
+  XLSX.writeFile(wb,'ChemCRM_Leads_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+
+// ===================== CHARTS =====================
+let charts={};
+function getChartColors(){
+  return{grid:dark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.06)',text:dark?'#a0aec0':'#718096'};
+}
+function initCharts(){
+  const cc=getChartColors();
+  const months=['Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun'];
+
+  // Source Donut
+  charts.source=new Chart(document.getElementById('sourceChart'),{
+    type:'doughnut',
+    data:{labels:['WhatsApp','Email','Website','Cold Call','Referral'],
+      datasets:[{data:[488,347,231,128,90],backgroundColor:['#25d366','#2563eb','#7c3aed','#d97706','#db2777'],borderWidth:2,borderColor:dark?'#1a1d2e':'#ffffff'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:(ctx)=>` ${ctx.label}: ${ctx.raw} leads`}}}}
+  });
+
+  // Export vs Domestic
+  charts.expdom=new Chart(document.getElementById('expdomChart'),{
+    type:'bar',
+    data:{labels:months,
+      datasets:[
+        {label:'Export',data:[58,62,55,71,68,74,80,78,82,88,86,90],backgroundColor:'#2563eb',borderRadius:4},
+        {label:'Domestic',data:[40,44,38,52,48,56,60,58,62,68,65,70],backgroundColor:'#059669',borderRadius:4}
+      ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:cc.grid},ticks:{color:cc.text,font:{size:10}},stacked:false},y:{grid:{color:cc.grid},ticks:{color:cc.text,font:{size:10}}}}}
+  });
+
+  // Trend Line
+  const revenue=[120,145,132,168,155,180,210,198,225,248,262,284];
+  const target=[150,150,160,160,170,170,200,200,210,240,260,300];
+  charts.trend=new Chart(document.getElementById('trendChart'),{
+    type:'line',
+    data:{labels:months,
+      datasets:[
+        {label:'Revenue (₹L)',data:revenue,borderColor:'#2563eb',backgroundColor:'rgba(37,99,235,0.08)',fill:true,tension:.4,pointRadius:4,pointBackgroundColor:'#2563eb'},
+        {label:'Target',data:target,borderColor:'#7c3aed',borderDash:[6,4],fill:false,tension:0,pointRadius:0,borderWidth:2}
+      ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:cc.grid},ticks:{color:cc.text,font:{size:10}}},y:{grid:{color:cc.grid},ticks:{color:cc.text,font:{size:10},callback:v=>'₹'+v+'L'}}}}
+  });
+
+  // Product bar (horizontal)
+  charts.product=new Chart(document.getElementById('productChart'),{
+    type:'bar',
+    data:{
+      labels:['Sodium Hydroxide','Sulfuric Acid','Titanium Dioxide','Methanol','Calcium Carbonate','HCl','Acetic Acid'],
+      datasets:[{label:'Revenue ₹L',data:[284,248,210,185,162,140,118],backgroundColor:['#2563eb','#7c3aed','#059669','#d97706','#db2777','#0d9488','#dc2626'],borderRadius:4}]
+    },
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:cc.grid},ticks:{color:cc.text,font:{size:10},callback:v=>'₹'+v+'L'}},y:{grid:{display:false},ticks:{color:cc.text,font:{size:10}}}}}
+  });
+}
+
+function updateChartTheme(){
+  const cc=getChartColors();
+  Object.values(charts).forEach(c=>{
+    if(c.options.scales){
+      Object.values(c.options.scales).forEach(ax=>{if(ax.grid)ax.grid.color=cc.grid;if(ax.ticks)ax.ticks.color=cc.text});
+    }
+    if(c.data.datasets[0]&&c.data.datasets[0].borderColor&&c.type==='doughnut'){
+      c.data.datasets[0].borderColor=dark?'#1a1d2e':'#ffffff';
+    }
+    c.update();
+  });
+}
+
+// ===================== REAL-TIME SIM =====================
+function simRealtime(){
+  const newLeads=parseInt(document.getElementById('newLeadsToday').textContent);
+  if(Math.random()<0.3){
+    document.getElementById('newLeadsToday').textContent=newLeads+1;
+    document.getElementById('newLeadsBadge').textContent=newLeads+1;
+    // Push a new lead
+    const nl={id:'LD-'+String(allLeads.length+1).padStart(4,'0'),name:pick(NAMES),company:pick(COMPANIES),product:pick(PRODUCTS),qty:rnd(1,500),country:pick(COUNTRIES),source:pick(SOURCES),type:'Export',status:'New',assigned:pick(REPS),date:dateStr(0),amount:'₹'+rnd(5,500)+' L'};
+    allLeads.unshift(nl);
+    renderRecentLeads();
+  }
+}
+
+// ===================== INIT =====================
+window.onload=function(){
+  setDate();
+  renderNotifs();
+  renderRecentLeads();
+  renderQuotations();
+  renderFollowUps();
+  renderActivity();
+  renderFunnel();
+  renderLeadsTable(allLeads);
+  setTimeout(initCharts,100);
+  setInterval(simRealtime,8000);
+  setInterval(setDate,60000);
+};
+</script>
+</body>
+</html>
